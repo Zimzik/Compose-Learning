@@ -21,4 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Compose Learning"
 include(":app")
- 
+include(":navigation")

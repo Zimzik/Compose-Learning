@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +19,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
@@ -41,10 +37,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -53,49 +47,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.composelearning.Route.Tab.Items
-import com.example.composelearning.Route.Tab.Profile
-import com.example.composelearning.Route.Tab.Settings
+import com.example.composelearning.AppRoute.Tab.Items
+import com.example.composelearning.AppRoute.Tab.Profile
+import com.example.composelearning.AppRoute.Tab.Settings
 import com.example.composelearning.ui.theme.ComposeLearningTheme
-
-sealed class Route(
-    @param:StringRes val title: Int
-) {
-
-    object AddItem : Route(
-        title = R.string.add_item
-    )
-
-    sealed class Tab(
-        val image: ImageVector,
-        title: Int
-    ) : Route(
-        title = title
-    ) {
-        object Items : Tab(
-            title = R.string.items,
-            image = Icons.AutoMirrored.Filled.List
-        )
-
-        object Settings : Tab(
-            title = R.string.settings,
-            image = Icons.Default.Settings
-        )
-
-        object Profile : Tab(
-            title = R.string.profile,
-            image = Icons.Default.Person
-        )
-    }
-}
+import com.example.navigation.NavigationHost
+import com.example.navigation.rememberNavigation
 
 val rootTabs = listOf(Items, Settings, Profile)
 
@@ -116,22 +79,14 @@ class MainActivity : ComponentActivity() {
 fun AppScreen(itemRepository: ItemRepository = ItemRepository.get()) {
     val items by itemRepository.getItems().collectAsStateWithLifecycle()
 
-    val stack = remember {
-        mutableStateListOf<Route>(Items)
-    }
-
-    val currentRoute = stack.last()
-    val isRoot = stack.size == 1
-
-    BackHandler(enabled = !isRoot) {
-        stack.removeAt(stack.lastIndex)
-    }
+    val navigation = rememberNavigation(Items)
+    val (router, navigationState) = navigation
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Text(stringResource(currentRoute.title))
+                    Text(stringResource((navigationState.currentRoute as? AppRoute)?.title ?: R.string.app_name))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -139,10 +94,10 @@ fun AppScreen(itemRepository: ItemRepository = ItemRepository.get()) {
                 ),
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (!isRoot) stack.removeAt(stack.lastIndex)
+                        if (!navigationState.isRoot) router.pop()
                     }) {
                         Icon(
-                            imageVector = if (isRoot) {
+                            imageVector = if (navigationState.isRoot) {
                                 Icons.Default.Menu
                             } else {
                                 Icons.AutoMirrored.Filled.ArrowBack
@@ -189,10 +144,10 @@ fun AppScreen(itemRepository: ItemRepository = ItemRepository.get()) {
             )
         },
         floatingActionButton = {
-            if (currentRoute == Items) {
+            if (navigationState.currentRoute == Items) {
                 FloatingActionButton(
                     onClick = {
-                        stack.add(Route.AddItem)
+                        router.launch(AppRoute.AddItem)
                     }
                 ) {
                     Icon(
@@ -204,11 +159,11 @@ fun AppScreen(itemRepository: ItemRepository = ItemRepository.get()) {
         },
         floatingActionButtonPosition = FabPosition.End,
         bottomBar = {
-            if (isRoot) {
+            if (navigationState.isRoot) {
                 NavigationBar {
                     rootTabs.forEach { tab ->
                         NavigationBarItem(
-                            selected = currentRoute == tab,
+                            selected = navigationState.currentRoute == tab,
                             label = {
                                 Text(stringResource(tab.title))
                             },
@@ -216,9 +171,7 @@ fun AppScreen(itemRepository: ItemRepository = ItemRepository.get()) {
                                 Icon(imageVector = tab.image, contentDescription = stringResource(R.string.navigation_menu_icon))
                             },
                             onClick = {
-                                stack.clear()
-                                stack.add(tab)
-                                Log.d("OwnLog", "Click, stack: $stack")
+                                router.restart(tab)
                             }
                         )
                     }
@@ -226,14 +179,17 @@ fun AppScreen(itemRepository: ItemRepository = ItemRepository.get()) {
             }
         }
     ) { paddingValues ->
-        Box(modifier = Modifier.padding(paddingValues = paddingValues)) {
+        NavigationHost(
+            modifier = Modifier.padding(paddingValues),
+            navigation = navigation
+        ) { currentRoute ->
             when (currentRoute) {
                 Items -> ItemsScreen(items)
                 Settings -> SettingsScreen()
                 Profile -> ProfileScreen()
-                Route.AddItem -> AddItemScreen(onSubmitNewItem = { item ->
+                AppRoute.AddItem -> AddItemScreen(onSubmitNewItem = { item ->
                     itemRepository.addItem(item)
-                    stack.removeAt(stack.lastIndex)
+                    router.pop()
                 })
             }
         }
