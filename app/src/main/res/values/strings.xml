@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">Compose Learning</string>
+    <string name="items">Items</string>
+    <string name="settings">Settings</string>
+    <string name="profile">Profile</string>
+    <string name="add_item">Add item</string>
+    <!--  Strings for content description  -->
+    <string name="back_button">Back button</string>
+    <string name="toolbar_menu">Toolbar menu</string>
+    <string name="add_action_button_icon">Add action button icon</string>
+    <string name="navigation_menu_icon">Navigation menu icon</string>
 </resources>
