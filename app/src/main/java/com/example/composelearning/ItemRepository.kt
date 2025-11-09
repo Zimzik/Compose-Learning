@@ -17,7 +17,7 @@ interface ItemRepository {
     }
 }
 
-object ItemRepositoryImpl : ItemRepository {
+internal object ItemRepositoryImpl : ItemRepository {
 
     private val items = MutableStateFlow(generateFakeItems())
 
