@@ -13,11 +13,13 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.composelearning.AppRoute
 import com.example.composelearning.ItemRepository
 import com.example.navigation.LocalRouter
 
@@ -26,21 +28,29 @@ fun AddItemScreen() {
     val itemRepository = ItemRepository.get()
     val router = LocalRouter.current
 
-    AddItemContent { item ->
-        itemRepository.addItem(item)
-        router.pop()
-    }
+    AddItemContent(
+        onSubmitNewItem = { item ->
+            itemRepository.addItem(item)
+            router.pop()
+        },
+        onLaunchSettingsScreen = {
+            router.launch(AppRoute.Tab.Settings)
+        }
+    )
 }
 
 
 @Composable
-fun AddItemContent(onSubmitNewItem: (String) -> Unit) {
+fun AddItemContent(
+    onSubmitNewItem: (String) -> Unit,
+    onLaunchSettingsScreen: () -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        var newItemValue by remember { mutableStateOf("") }
+        var newItemValue by rememberSaveable { mutableStateOf("") }
         val isAddEnabled by remember { derivedStateOf { newItemValue.isNotEmpty() } }
         OutlinedTextField(
             value = newItemValue,
@@ -51,11 +61,14 @@ fun AddItemContent(onSubmitNewItem: (String) -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
         Button(
             enabled = isAddEnabled,
-            onClick = {
-                onSubmitNewItem(newItemValue)
-            },
+            onClick = { onSubmitNewItem(newItemValue) },
         ) {
             Text("Submit data")
+        }
+        Button(
+            onClick = onLaunchSettingsScreen,
+        ) {
+            Text("Launch Settings")
         }
     }
 }
@@ -63,5 +76,5 @@ fun AddItemContent(onSubmitNewItem: (String) -> Unit) {
 @Composable
 @Preview(showBackground = true)
 fun AddItemScreenPreview() {
-    AddItemContent(onSubmitNewItem = {})
+    AddItemContent(onSubmitNewItem = {}, onLaunchSettingsScreen = {})
 }

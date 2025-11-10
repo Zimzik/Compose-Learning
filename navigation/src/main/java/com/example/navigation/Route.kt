@@ -1,5 +1,6 @@
 package com.example.navigation
 
+import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 
 /**
@@ -7,4 +8,4 @@ import androidx.compose.runtime.Immutable
  */
 
 @Immutable
-interface Route
+interface Route : Parcelable
